@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indian Fuel vs EV Total Cost of Ownership Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    input[type="range"] { accent-color: #10b981; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+  <div class="max-w-6xl mx-auto px-5 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div>
+        <p class="mono text-xs uppercase tracking-widest text-emerald-400">Personal Finance • India Mobility Tool</p>
+        <h1 class="text-2xl sm:text-3xl font-bold mt-1">Fuel vs EV TCO Calculator</h1>
+        <p class="text-zinc-400 text-sm mt-1">Compare 5-year Total Cost of Ownership for Petrol, CNG, and Electric vehicles and find your exact break-even year.</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="presetScooter" class="preset-btn rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition">2-Wheeler Preset</button>
+        <button id="presetCar" class="preset-btn rounded-lg bg-zinc-800 hover:bg-zinc-700 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition">Car Preset</button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <p class="mono text-[10px] uppercase tracking-wider text-zinc-400">5-Yr Petrol Cost</p>
+        <p id="petrol5Yr" class="mono text-2xl font-bold text-rose-400 mt-1">₹0</p>
+        <p id="petrolPerKm" class="mono text-xs text-zinc-400 mt-1">₹0.00 / km running</p>
+      </div>
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <p class="mono text-[10px] uppercase tracking-wider text-zinc-400">5-Yr CNG Cost</p>
+        <p id="cng5Yr" class="mono text-2xl font-bold text-amber-400 mt-1">₹0</p>
+        <p id="cngPerKm" class="mono text-xs text-zinc-400 mt-1">₹0.00 / km running</p>
+      </div>
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <p class="mono text-[10px] uppercase tracking-wider text-zinc-400">5-Yr EV Cost</p>
+        <p id="ev5Yr" class="mono text-2xl font-bold text-emerald-400 mt-1">₹0</p>
+        <p id="evPerKm" class="mono text-xs text-zinc-400 mt-1">₹0.00 / km running</p>
+      </div>
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <p class="mono text-[10px] uppercase tracking-wider text-zinc-400">EV Break-Even vs Petrol</p>
+        <p id="breakEvenVal" class="mono text-2xl font-bold text-sky-400 mt-1">-- yrs</p>
+        <p id="winnerNote" class="mono text-xs text-emerald-400/90 mt-1">--</p>
+      </div>
+    </section>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
+      <!-- Controls -->
+      <div class="lg:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 space-y-5">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-zinc-300 font-medium">Daily Driving Distance</span>
+            <span id="dailyKmVal" class="mono text-emerald-400 font-semibold">40 km/day</span>
+          </div>
+          <input id="dailyKm" type="range" min="10" max="150" step="5" value="40" class="w-full" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div>
+            <label class="block text-zinc-400 mb-1">Petrol (₹/L)</label>
+            <input id="petrolRate" type="number" value="95" step="1" class="mono w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-zinc-100" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">CNG (₹/kg)</label>
+            <input id="cngRate" type="number" value="78" step="1" class="mono w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-zinc-100" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Power (₹/kWh)</label>
+            <input id="elecRate" type="number" value="7" step="0.5" class="mono w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-zinc-100" />
+          </div>
+        </div>
+
+        <div class="border-t border-zinc-800 pt-4 space-y-3 text-xs">
+          <p class="mono text-[11px] uppercase tracking-wider text-zinc-400">On-Road Price &amp; Efficiency</p>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="text-rose-400 font-semibold">Petrol</span>
+            <input id="petrolPrice" type="number" value="110000" step="5000" title="Price" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+            <input id="petrolEff" type="number" value="45" step="1" title="km/L" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="text-amber-400 font-semibold">CNG</span>
+            <input id="cngPrice" type="number" value="125000" step="5000" title="Price" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+            <input id="cngEff" type="number" value="70" step="1" title="km/kg" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <span class="text-emerald-400 font-semibold">Electric</span>
+            <input id="evPrice" type="number" value="145000" step="5000" title="Price" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+            <input id="evEff" type="number" value="32" step="1" title="km/kWh" class="mono rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-zinc-100" />
+          </div>
+          <p class="text-[11px] text-zinc-500">Columns: On-Road Price (₹) • Efficiency (km/L, km/kg, or km/kWh).</p>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="lg:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-zinc-200">5-Year Cumulative Total Cost (₹)</h2>
+          <span class="mono text-[11px] text-zinc-400">Purchase + Fuel/Charge + Est. Maintenance</span>
+        </div>
+        <div class="flex-1 min-h-[300px]">
+          <canvas id="tcoChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      dailyKm: document.getElementById('dailyKm'),
+      petrolRate: document.getElementById('petrolRate'),
+      cngRate: document.getElementById('cngRate'),
+      elecRate: document.getElementById('elecRate'),
+      petrolPrice: document.getElementById('petrolPrice'),
+      petrolEff: document.getElementById('petrolEff'),
+      cngPrice: document.getElementById('cngPrice'),
+      cngEff: document.getElementById('cngEff'),
+      evPrice: document.getElementById('evPrice'),
+      evEff: document.getElementById('evEff')
+    };
+
+    let maint = { petrol: 3500, cng: 4000, ev: 1500 }; // annual INR
+    let tcoChart = null;
+
+    function fmtINR(val) {
+      return '₹' + Math.round(val).toLocaleString('en-IN');
+    }
+
+    function update() {
+      const dailyKm = parseFloat(els.dailyKm.value) || 40;
+      document.getElementById('dailyKmVal').textContent = `${dailyKm} km/day`;
+      const annualKm = dailyKm * 365;
+
+      const pRun = (parseFloat(els.petrolRate.value) || 95) / Math.max(1, parseFloat(els.petrolEff.value) || 45);
+      const cRun = (parseFloat(els.cngRate.value) || 78) / Math.max(1, parseFloat(els.cngEff.value) || 70);
+      const eRun = (parseFloat(els.elecRate.value) || 7) / Math.max(1, parseFloat(els.evEff.value) || 32);
+
+      const pBase = parseFloat(els.petrolPrice.value) || 0;
+      const cBase = parseFloat(els.cngPrice.value) || 0;
+      const eBase = parseFloat(els.evPrice.value) || 0;
+
+      const years = [0, 1, 2, 3, 4, 5];
+      const pSeries = years.map(y => pBase + y * (annualKm * pRun + maint.petrol));
+      const cSeries = years.map(y => cBase + y * (annualKm * cRun + maint.cng));
+      const eSeries = years.map(y => eBase + y * (annualKm * eRun + maint.ev));
+
+      document.getElementById('petrol5Yr').textContent = fmtINR(pSeries[5]);
+      document.getElementById('cng5Yr').textContent = fmtINR(cSeries[5]);
+      document.getElementById('ev5Yr').textContent = fmtINR(eSeries[5]);
+      document.getElementById('petrolPerKm').textContent = `₹${pRun.toFixed(2)} / km running`;
+      document.getElementById('cngPerKm').textContent = `₹${cRun.toFixed(2)} / km running`;
+      document.getElementById('evPerKm').textContent = `₹${eRun.toFixed(2)} / km running`;
+
+      // Break-even EV vs Petrol
+      const annualSavings = (annualKm * pRun + maint.petrol) - (annualKm * eRun + maint.ev);
+      const priceDiff = eBase - pBase;
+      if (priceDiff <= 0) {
+        document.getElementById('breakEvenVal').textContent = 'Instant';
+        document.getElementById('winnerNote').textContent = 'EV cheaper upfront';
+      } else if (annualSavings > 0) {
+        const be = priceDiff / annualSavings;
+        document.getElementById('breakEvenVal').textContent = `${be.toFixed(1)} yrs`;
+        document.getElementById('winnerNote').textContent = `Saves ${fmtINR(pSeries[5] - eSeries[5])} in 5 yrs`;
+      } else {
+        document.getElementById('breakEvenVal').textContent = 'N/A';
+        document.getElementById('winnerNote').textContent = 'Petrol cheaper at this km';
+      }
+
+      const ctx = document.getElementById('tcoChart').getContext('2d');
+      if (tcoChart) tcoChart.destroy();
+      tcoChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: years.map(y => `Year ${y}`),
+          datasets: [
+            { label: 'Petrol', data: pSeries, borderColor: '#fb7185', backgroundColor: 'rgba(251,113,133,0.1)', borderWidth: 2.5, tension: 0.2 },
+            { label: 'CNG', data: cSeries, borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 2.5, tension: 0.2 },
+            { label: 'Electric (EV)', data: eSeries, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 2.5, tension: 0.2 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#e4e4e7' } } },
+          scales: {
+            x: { ticks: { color: '#a1a1aa' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: {
+              ticks: {
+                color: '#a1a1aa',
+                callback: v => '₹' + (v / 100000).toFixed(1) + 'L'
+              },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById('presetScooter').addEventListener('click', () => {
+      els.petrolPrice.value = 110000; els.petrolEff.value = 45;
+      els.cngPrice.value = 125000; els.cngEff.value = 70;
+      els.evPrice.value = 145000; els.evEff.value = 32;
+      maint = { petrol: 3500, cng: 4000, ev: 1500 };
+      document.getElementById('presetScooter').className = 'preset-btn rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition';
+      document.getElementById('presetCar').className = 'preset-btn rounded-lg bg-zinc-800 hover:bg-zinc-700 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition';
+      update();
+    });
+
+    document.getElementById('presetCar').addEventListener('click', () => {
+      els.petrolPrice.value = 1000000; els.petrolEff.value = 16;
+      els.cngPrice.value = 1120000; els.cngEff.value = 24;
+      els.evPrice.value = 1450000; els.evEff.value = 7.5;
+      maint = { petrol: 12000, cng: 14000, ev: 5000 };
+      document.getElementById('presetCar').className = 'preset-btn rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition';
+      document.getElementById('presetScooter').className = 'preset-btn rounded-lg bg-zinc-800 hover:bg-zinc-700 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition';
+      update();
+    });
+
+    Object.values(els).forEach(el => el.addEventListener('input', update));
+    update();
+  </script>
+</body>
+</html>
